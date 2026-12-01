@@ -520,6 +520,21 @@ class SqlDiffUniqueTogether(models.Model):
         unique_together = ["aaa", "bbb"]
 
 
+class SqlDiffConditionalUniqueTogether(models.Model):
+    aaa = models.CharField(max_length=20)
+    bbb = models.CharField(max_length=20)
+    is_primary = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            UniqueConstraint(
+                fields=["aaa"],
+                condition=models.Q(is_primary=True),
+                name="unique_primary_aaa",
+            ),
+        ]
+
+
 class Photo(models.Model):
     photo = models.FileField()
 

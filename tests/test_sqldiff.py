@@ -18,6 +18,7 @@ from tests.testapp.models import (
     SluggedWithUniqueTogetherTestModel,
     RandomCharTestModelUniqueTogether,
     SqlDiffUniqueTogether,
+    SqlDiffConditionalUniqueTogether,
     SqlDiff,
     SqlDiffIndexes,
 )
@@ -110,6 +111,9 @@ class SqlDiffTests(TestCase):
         )
         self.assertEqual(
             instance.get_unique_together(SqlDiffUniqueTogether._meta), [("aaa", "bbb")]
+        )
+        self.assertEqual(
+            instance.get_unique_together(SqlDiffConditionalUniqueTogether._meta), []
         )
         self.assertEqual(
             instance.get_unique_together(PostWithUniqField._meta),

@@ -483,6 +483,11 @@ class SQLDiff:
 
         for constraint in meta.constraints:
             if isinstance(constraint, UniqueConstraint):
+                if constraint.condition is not None or not constraint.fields:
+                    # Partial (condition=) and expression-based unique
+                    # constraints cannot be represented as a plain UNIQUE
+                    # constraint, so sqldiff must not suggest one (#1813).
+                    continue
                 unique_normalized.append(constraint.fields)
 
         return self.expand_together(unique_normalized, meta)
