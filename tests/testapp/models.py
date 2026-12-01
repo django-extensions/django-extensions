@@ -226,6 +226,36 @@ class SluggedTestModel(models.Model):
         app_label = "django_extensions"
 
 
+class UnicodeSluggedTestModel(models.Model):
+    title = models.CharField(max_length=42)
+    slug = AutoSlugField(populate_from="title", allow_unicode=True)
+
+    class Meta:
+        app_label = "django_extensions"
+
+
+class ASCIISluggedTestModel(models.Model):
+    title = models.CharField(max_length=42)
+    slug = AutoSlugField(populate_from="title", allow_unicode=False)
+
+    class Meta:
+        app_label = "django_extensions"
+
+
+def upper_slugify(content):
+    return content.upper()
+
+
+class CustomFuncUnicodeSluggedTestModel(models.Model):
+    title = models.CharField(max_length=42)
+    slug = AutoSlugField(
+        populate_from="title", allow_unicode=True, slugify_function=upper_slugify
+    )
+
+    class Meta:
+        app_label = "django_extensions"
+
+
 class SluggedWithConstraintsTestModel(models.Model):
     title = models.CharField(max_length=42)
     slug = AutoSlugField(populate_from="title")

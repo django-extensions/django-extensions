@@ -19,8 +19,11 @@ from .testapp.models import (
     SluggedTestModel,
     SluggedTestNoOverwriteOnAddModel,
     OverridedFindUniqueModel,
+    ASCIISluggedTestModel,
+    CustomFuncUnicodeSluggedTestModel,
     SluggedWithConstraintsTestModel,
     SluggedWithUniqueTogetherTestModel,
+    UnicodeSluggedTestModel,
 )
 
 
@@ -37,6 +40,27 @@ class AutoSlugFieldTest(TestCase):
         m = SluggedTestModel(title="foo")
         m.save()
         self.assertEqual(m.slug, "foo")
+
+    def test_auto_create_slug_allow_unicode(self):
+        # GH#1099: AutoSlugField must honor allow_unicode=True when using
+        # the default slugify function.
+        m = UnicodeSluggedTestModel(title="C'est déjà l'été")
+        m.save()
+        self.assertEqual(m.slug, "cest-déjà-lété")
+
+    def test_auto_create_slug_allow_unicode_false(self):
+        # The default (allow_unicode=False) keeps ASCII-folding unicode input.
+        m = ASCIISluggedTestModel(title="C'est déjà l'été")
+        m.save()
+        self.assertEqual(m.slug, "cest-deja-lete")
+
+    def test_auto_create_slug_allow_unicode_custom_function(self):
+        # GH#1099: a custom slugify_function is always called with the
+        # content only, even when allow_unicode=True (no TypeError, no
+        # unexpected keyword argument).
+        m = CustomFuncUnicodeSluggedTestModel(title="C'est déjà l'été")
+        m.save()
+        self.assertEqual(m.slug, "C'EST DÉJÀ L'ÉTÉ")
 
     def test_auto_create_next_slug(self):
         m = SluggedTestModel(title="foo")
