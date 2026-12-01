@@ -54,7 +54,7 @@ def copy_template(template_name, copy_to, **options):
     """Copy the specified template directory to the copy_to location"""
     import django_extensions
 
-    style = color_style()
+    style = color_style(force_color=options.get("force_color", False))
     ERROR = getattr(style, "ERROR", lambda x: x)
     SUCCESS = getattr(style, "SUCCESS", lambda x: x)
 

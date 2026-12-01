@@ -76,6 +76,17 @@ class ShowUrlsTests(TestCase):
         )
 
     @patch("sys.stdout", new_callable=StringIO)
+    def test_should_colorize_output_when_force_color_is_used(self, m_stdout):
+        # GH#1627: --force-color must be honored even when stdout is not a tty.
+        call_command("show_urls", "--force-color", verbosity=3)
+        self.assertIn("\x1b[", m_stdout.getvalue())
+
+    @patch("sys.stdout", new_callable=StringIO)
+    def test_should_not_colorize_output_when_stdout_is_not_a_tty(self, m_stdout):
+        call_command("show_urls", verbosity=3)
+        self.assertNotIn("\x1b[", m_stdout.getvalue())
+
+    @patch("sys.stdout", new_callable=StringIO)
     def test_should_show_urls_sorted_alphabetically(self, m_stdout):
         call_command("show_urls", verbosity=3)
 

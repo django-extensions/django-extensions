@@ -60,7 +60,11 @@ class Command(BaseCommand):
 
     @signalcommand
     def handle(self, *args, **options):
-        style = no_style() if options["no_color"] else color_style()
+        style = (
+            no_style()
+            if options["no_color"]
+            else color_style(force_color=options["force_color"])
+        )
 
         decorator = options["decorator"]
         if not decorator:

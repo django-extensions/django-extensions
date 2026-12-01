@@ -143,7 +143,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        self.style = color_style()
+        self.style = color_style(force_color=options["force_color"])
         all_databases = options["all"]
 
         if all_databases:

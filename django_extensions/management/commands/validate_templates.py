@@ -72,7 +72,7 @@ class Command(BaseCommand):
         if hasattr(settings, "VALIDATE_TEMPLATES_IGNORES"):
             self.ignores = getattr(settings, "VALIDATE_TEMPLATES_IGNORES")
 
-        style = color_style()
+        style = color_style(force_color=options["force_color"])
         template_dirs = set(get_template_setting("DIRS", []))
         template_dirs |= set(options["includes"])
         template_dirs |= set(

@@ -13,9 +13,9 @@ def no_style():
     return style
 
 
-def color_style():
-    if color.supports_color():
-        style = color.color_style()
+def color_style(force_color=False):
+    if force_color or color.supports_color():
+        style = color.color_style(force_color=force_color)
         style.INFO = termcolors.make_style(fg="green")
         style.WARN = termcolors.make_style(fg="yellow")
         style.BOLD = termcolors.make_style(opts=("bold",))
