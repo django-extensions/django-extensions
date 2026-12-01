@@ -53,7 +53,7 @@ class Command(BaseCommand):
         )
 
     def list_model_info(self, options):
-        style = color_style()
+        style = color_style(force_color=options["force_color"])
         INFO = getattr(style, "INFO", lambda x: x)
         WARN = getattr(style, "WARN", lambda x: x)
         BOLD = getattr(style, "BOLD", lambda x: x)
