@@ -31,7 +31,7 @@ except ImportError:
 
 try:
     from werkzeug import run_simple
-    from werkzeug.debug import DebuggedApplication
+    from werkzeug.debug import DebuggedApplication, get_pin_and_cookie_name
     from werkzeug.serving import WSGIRequestHandler as _WSGIRequestHandler
     from werkzeug.serving import make_ssl_devcert
     from werkzeug._internal import _log  # type: ignore
@@ -650,15 +650,25 @@ class Command(BaseCommand):
             getattr(settings, "RUNSERVER_PLUS_EXCLUDE_PATTERNS", [])
         )
 
-        # Werkzeug needs to be clued in its the main instance if running
-        # without reloader or else it won't show key.
-        # https://git.io/vVIgo
+        # Werkzeug only logs the debugger PIN when it believes it is running
+        # under its reloader (WERKZEUG_RUN_MAIN == "true").  Historically we
+        # set that variable ourselves when running without the reloader
+        # (https://git.io/vVIgo), but since Werkzeug 3.0 run_simple() then
+        # also assumes it runs under the reloader and crashes with
+        # ``KeyError: 'WERKZEUG_SERVER_FD'`` (GH#1886).  Log the PIN
+        # ourselves instead, exactly like Werkzeug would, and drop any stale
+        # WERKZEUG_RUN_MAIN inherited from the environment.
         if not use_reloader:
-            os.environ["WERKZEUG_RUN_MAIN"] = "true"
+            os.environ.pop("WERKZEUG_RUN_MAIN", None)
+            pin, _cookie_name = get_pin_and_cookie_name(handler)
+            if pin is None:
+                logger.warning(" * Debugger PIN disabled. DEBUGGER UNSECURED!")
+            else:
+                logger.info(" * Debugger PIN: %s", pin)
 
         # Don't run a second instance of the debugger / reloader
         # See also: https://github.com/django-extensions/django-extensions/issues/832
-        if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
+        if use_reloader and os.environ.get("WERKZEUG_RUN_MAIN") != "true":
             if self.nopin:
                 os.environ["WERKZEUG_DEBUG_PIN"] = "off"
             handler = DebuggedApplication(handler, True)
