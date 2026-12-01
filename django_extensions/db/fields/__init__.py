@@ -4,6 +4,7 @@ Django Extensions additional model fields
 Some fields might require additional dependencies to be installed.
 """
 
+import functools
 import re
 import string
 
@@ -25,7 +26,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import DateTimeField, CharField, SlugField, Q, UniqueConstraint
 from django.db.models.constants import LOOKUP_SEP
-from django.template.defaultfilters import slugify
+from django.utils.text import slugify
 from django.utils.crypto import get_random_string
 from django.utils.encoding import force_str
 
@@ -123,7 +124,11 @@ class AutoSlugField(UniqueFieldMixin, SlugField):
 
     slugify_function
         Defines the function which will be used to "slugify" a content
-        (default: :py:func:`~django.template.defaultfilters.slugify` )
+        (default: :py:func:`~django.utils.text.slugify` ). The ``allow_unicode``
+        option only applies to this default function; a custom
+        ``slugify_function`` (including
+        :py:func:`~django.template.defaultfilters.slugify`) is always called
+        with the content only.
 
     It is possible to provide custom "slugify" function with
     the ``slugify_function`` function in a model class.
@@ -243,6 +248,14 @@ class AutoSlugField(UniqueFieldMixin, SlugField):
         slugify_function = getattr(
             model_instance, "slugify_function", self.slugify_function
         )
+
+        # Only the default slugify function knows how to handle the
+        # allow_unicode option; custom slugify functions are always called
+        # with the content only (GH#1099).
+        if slugify_function is slugify:
+            slugify_function = functools.partial(
+                slugify, allow_unicode=self.allow_unicode
+            )
 
         # slugify the original field content and set next step to 2
         slug_for_field = lambda lookup_value: self.slugify_func(
