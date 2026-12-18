@@ -50,3 +50,50 @@ class CreateTemplateTagsTests(TestCase):
             m_stderr.getvalue(),
             r"Notice: Couldn't set permission bits on \S+ You're probably using an uncommon filesystem setup. No problem.",
         )
+
+    def test_should_not_overwrite_existing_files(self):
+        os.makedirs(TEMPLATETAGS_DIR)
+        existing_files = {
+            "__init__.py": "# existing init\n",
+            "custom_name_tags.py": "# existing custom tags\n",
+            "sample.py": "# existing sample\n",
+        }
+        for filename, content in existing_files.items():
+            with open(os.path.join(TEMPLATETAGS_DIR, filename), "w") as fp:
+                fp.write(content)
+
+        call_command(
+            "create_template_tags",
+            "testapp_with_no_models_file",
+            "--name",
+            "custom_name_tags",
+        )
+
+        for filename, expected in existing_files.items():
+            with open(os.path.join(TEMPLATETAGS_DIR, filename), "r") as fp:
+                self.assertEqual(fp.read(), expected)
+
+    def test_should_fallback_to_sample_when_tag_library_exists(self):
+        os.makedirs(TEMPLATETAGS_DIR)
+        existing_files = {
+            "__init__.py": "# existing init\n",
+            "custom_name_tags.py": "# existing custom tags\n",
+        }
+        for filename, content in existing_files.items():
+            with open(os.path.join(TEMPLATETAGS_DIR, filename), "w") as fp:
+                fp.write(content)
+
+        call_command(
+            "create_template_tags",
+            "testapp_with_no_models_file",
+            "--name",
+            "custom_name_tags",
+        )
+
+        for filename, expected in existing_files.items():
+            with open(os.path.join(TEMPLATETAGS_DIR, filename), "r") as fp:
+                self.assertEqual(fp.read(), expected)
+        sample_path = os.path.join(TEMPLATETAGS_DIR, "sample.py")
+        self.assertTrue(os.path.isfile(sample_path))
+        with open(sample_path, "r") as fp:
+            self.assertIn("register = template.Library()", fp.read())

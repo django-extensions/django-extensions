@@ -56,14 +56,13 @@ def copy_template(template_name, copy_to, tag_library_name):
             if f.endswith(".pyc") or f.startswith(".DS_Store"):
                 continue
             path_old = os.path.join(d, f)
-            path_new = os.path.join(
-                copy_to, relative_dir, f.replace("sample", tag_library_name)
-            )
+            target_file = f.removesuffix(".tmpl")
+            target_name = target_file.replace("sample", tag_library_name)
+            path_new = os.path.join(copy_to, relative_dir, target_name)
             if os.path.exists(path_new):
-                path_new = os.path.join(copy_to, relative_dir, f)
+                path_new = os.path.join(copy_to, relative_dir, target_file)
                 if os.path.exists(path_new):
                     continue
-            path_new = path_new.rstrip(".tmpl")
             fp_old = open(path_old, "r")
             fp_new = open(path_new, "w")
             fp_new.write(fp_old.read())
