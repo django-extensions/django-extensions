@@ -55,14 +55,21 @@ class Command(BaseCommand):
 
             if do_update:
                 # update permission name's if changed
-                for model in app.get_models():
-                    content_type = ContentType.objects.get_for_model(model)
+                models = list(app.get_models())
+                content_types = ContentType.objects.get_for_models(*models)
+                # one query for the permissions of the whole app, rather than
+                # one per permission
+                permissions = {
+                    (permission.content_type_id, permission.codename): permission
+                    for permission in Permission.objects.filter(
+                        content_type__in=content_types.values()
+                    ).select_related("content_type")
+                }
+                for model in models:
+                    content_type = content_types[model]
                     for codename, name in _get_all_permissions(model._meta):
-                        try:
-                            permission = Permission.objects.get(
-                                codename=codename, content_type=content_type
-                            )
-                        except Permission.DoesNotExist:
+                        permission = permissions.get((content_type.pk, codename))
+                        if permission is None:
                             continue
                         if permission.name != name:
                             old_str = str(permission)

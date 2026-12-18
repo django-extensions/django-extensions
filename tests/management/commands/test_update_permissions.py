@@ -2,10 +2,12 @@ import sys
 from io import StringIO
 
 import django
+from django.apps import apps as django_apps
 from django.contrib.auth.models import Permission
 from django.core.management import call_command
-from django.db import models
+from django.db import connection, models
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 
 if django.VERSION >= (5, 0):
@@ -85,3 +87,20 @@ class UpdatePermissionsTests(TestCase):
             f"'{TESTAPP_NAME} | test model | testapp_permission_wrong' to '{TESTAPP_NAME} | test model | testapp_permission'",
             out.getvalue(),
         )
+
+    def test_should_query_permissions_once_per_app(self):
+        call_command("update_permissions", verbosity=0, create_only=True)
+
+        with CaptureQueriesContext(connection) as queries:
+            call_command("update_permissions", verbosity=0, update_only=True)
+
+        table = connection.ops.quote_name(Permission._meta.db_table)
+        permission_queries = [
+            query["sql"]
+            for query in queries.captured_queries
+            if f"FROM {table}" in query["sql"]
+        ]
+        apps_with_models = [
+            app for app in django_apps.get_app_configs() if list(app.get_models())
+        ]
+        self.assertEqual(len(permission_queries), len(apps_with_models))
