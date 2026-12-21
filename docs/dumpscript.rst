@@ -55,10 +55,14 @@ To dump the data from just a single model (`appname.ModelName`)::
 
   $ ./manage.py dumpscript appname.ModelName > scripts/testdata.py
 
-To reset a given app, and reload with the saved data::
+To load the saved data into a fresh database, point your Django settings at
+that database, then run migrations before running the generated script::
 
-  $ ./manage.py reset appname
+  $ ./manage.py migrate
   $ ./manage.py runscript testdata
+
+This is not an app-specific reset. The ``reset_db`` command resets the entire
+selected database, not just the app passed to ``dumpscript``.
 
 Note: Runscript needs *scripts* to be a module, so create the directory and a
 *__init__.py* file.
