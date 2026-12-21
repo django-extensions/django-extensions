@@ -276,6 +276,8 @@ class AutoSlugField(UniqueFieldMixin, SlugField):
         lookup_value_path = lookup_value.split(LOOKUP_SEP)
         attr = model_instance
         for elem in lookup_value_path:
+            if attr is None:
+                return None
             try:
                 attr = getattr(attr, elem)
             except AttributeError:
