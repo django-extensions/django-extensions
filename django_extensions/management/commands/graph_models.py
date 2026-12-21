@@ -132,8 +132,8 @@ class Command(BaseCommand):
                 "action": "store",
                 "dest": "outputfile",
                 "help": (
-                    "Render output file. Type of output dependend on file extensions. "
-                    "Use png or jpg to render graph to image."
+                    "Write to a file. The file extension selects the output format. "
+                    "With a GraphViz renderer, common formats include PNG, JPG, and SVG."
                 ),
             },
             "--layout -l": {
