@@ -326,8 +326,9 @@ class FunctionSluggedTestModel(models.Model):
 
 
 class FKSluggedTestModel(models.Model):
-    related_field = models.ForeignKey(SluggedTestModel, on_delete=models.CASCADE)
-    slug = AutoSlugField(populate_from="related_field__title")
+    title = models.CharField(max_length=42, blank=True)
+    related_field = models.ForeignKey(SluggedTestModel, on_delete=models.CASCADE, null=True)
+    slug = AutoSlugField(populate_from=("related_field__title", "title"))
 
     class Meta:
         app_label = "django_extensions"

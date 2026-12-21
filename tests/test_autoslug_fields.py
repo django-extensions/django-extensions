@@ -147,6 +147,10 @@ class AutoSlugFieldTest(TestCase):
         m.save()
         self.assertEqual(m.slug, "foo")
 
+    def test_missing_foreign_key_populate_from_field(self):
+        m = FKSluggedTestModel.objects.create(title="Local title")
+        self.assertEqual(m.slug, "local-title")
+
     def test_foreign_key_populate_from_callable(self):
         m_fk = ModelMethodSluggedTestModel(title="foo")
         m_fk.save()
