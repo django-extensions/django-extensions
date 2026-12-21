@@ -21,6 +21,23 @@ from django_extensions.management.utils import signalcommand
 
 USE_STATICFILES = "django.contrib.staticfiles" in settings.INSTALLED_APPS
 
+DEFAULT_PROF_FILE = "{path}.{duration:06d}ms.{time}"
+
+
+def validate_prof_file_format(prof_file):
+    """Return `prof_file` if it is a usable format string, else the default.
+
+    A malformed format string raises from `str.format` rather than returning
+    an empty string, so it has to be tried instead of tested: `KeyError` for
+    an unknown field, `ValueError` for an unbalanced brace and `IndexError`
+    for a positional field.
+    """
+    try:
+        formatted = prof_file.format(path="1", duration=2, time=3)
+    except (IndexError, KeyError, ValueError):
+        return DEFAULT_PROF_FILE
+    return prof_file if formatted else DEFAULT_PROF_FILE
+
 
 class KCacheGrind:
     def __init__(self, profiler):
@@ -119,7 +136,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--prof-file",
             dest="prof_file",
-            default="{path}.{duration:06d}ms.{time}",
+            default=DEFAULT_PROF_FILE,
             help='Set filename format, default if "{path}.{duration:06d}ms.{time}".',
         )
         parser.add_argument(
@@ -191,12 +208,11 @@ class Command(BaseCommand):
 
             prof_path = options["prof_path"]
 
-            prof_file = options["prof_file"]
-            if not prof_file.format(path="1", duration=2, time=3):
-                prof_file = "{path}.{duration:06d}ms.{time}"
+            prof_file = validate_prof_file_format(options["prof_file"])
+            if prof_file != options["prof_file"]:
                 print(
                     "Filename format is wrong. "
-                    "Default format used: '{path}.{duration:06d}ms.{time}'."
+                    f"Default format used: {DEFAULT_PROF_FILE!r}."
                 )
 
             def get_exclude_paths():
