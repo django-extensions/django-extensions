@@ -223,6 +223,22 @@ Other configuration options and their defaults include:
   RUNSERVER_PLUS_TRUSTED_HOSTS = [".localhost", "127.0.0.1"]
 
 
+Watching extra files
+^^^^^^^^^^^^^^^^^^^^
+
+``RUNSERVER_PLUS_EXTRA_FILES`` takes a list of file paths. ``runserver_plus``
+does not expand glob patterns. For example, if ``BASE_DIR`` is a
+``pathlib.Path``, use this setting to watch existing HTML files under ``components/``::
+
+    RUNSERVER_PLUS_EXTRA_FILES = [
+        str(path) for path in (BASE_DIR / "components").rglob("*.html")
+        if path.is_file()
+    ]
+
+Django evaluates this list when it loads your settings. Restart
+``runserver_plus`` to include newly created files in the list.
+
+
 IO Calls and CPU Usage
 ^^^^^^^^^^^^^^^^^^^^^^
 
