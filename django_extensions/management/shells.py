@@ -18,6 +18,7 @@ from django_extensions.utils.deprecation import RemovedInNextVersionWarning
 
 
 SHELL_PLUS_DJANGO_IMPORTS = [
+    "from django.apps import apps",
     "from django.core.cache import cache",
     "from django.conf import settings",
     "from django.contrib.auth import get_user_model",

@@ -405,6 +405,11 @@ The order of import loading is as follows:
  - ``SHELL_PLUS_IMPORTS``
  - ``SHELL_PLUS_POST_IMPORTS``
 
+The default Django imports include the application registry as ``apps``.
+For example, use ``apps.get_models()`` to list registered models or
+``apps.get_model("auth", "Group")`` to look up a model by its app label
+and name. Set ``SHELL_PLUS_DJANGO_IMPORTS = False`` to skip these imports.
+
 Example for in your ``settings.py`` file:
 
 ::

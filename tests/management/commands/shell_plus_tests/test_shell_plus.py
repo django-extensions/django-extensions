@@ -12,6 +12,15 @@ from django.test import override_settings
 from django_extensions.management.commands import shell_plus
 
 
+def test_shell_plus_imports_app_registry():
+    call_command("shell_plus", "--command=assert apps.get_model('auth', 'User') is User")
+
+
+@override_settings(SHELL_PLUS_DJANGO_IMPORTS=False)
+def test_shell_plus_can_skip_app_registry():
+    call_command("shell_plus", "--command=assert 'apps' not in globals()")
+
+
 def test_shell_plus_command(capsys):
     script = dedent(
         """\
