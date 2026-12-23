@@ -3,7 +3,8 @@ from inspect import (
     getmembers,
     isclass,
 )
-from pkgutil import walk_packages
+from pathlib import Path
+from pkgutil import iter_modules
 from typing import (  # NOQA
     Dict,
     List,
@@ -11,6 +12,7 @@ from typing import (  # NOQA
     Union,
 )
 
+from django.apps import apps
 from django.conf import settings
 from django.utils.module_loading import import_string
 
@@ -38,11 +40,22 @@ class SubclassesFinder:
         but in future functionality of aliasing subclasses can be added.
         """
         result = {}  # type: Dict[str, List[Tuple[str, str]]]
-        for loader, module_name, is_pkg in walk_packages(path=[str(settings.BASE_DIR)]):
+        app_names = {Path(config.path): config.name for config in apps.get_app_configs()}
+        for module_name in self._walk_modules(Path(settings.BASE_DIR), app_names):
             subclasses_from_module = self._collect_classes_from_module(module_name)
             if subclasses_from_module:
                 result[module_name] = subclasses_from_module
         return result
+
+    def _walk_modules(self, directory, app_names, prefix=""):
+        # walk_packages imports packages as it descends. Use the installed
+        # name before importing an app rooted on a nested Python path.
+        for _, name, is_pkg in iter_modules([str(directory)]):
+            path = directory / name
+            module_name = app_names.get(path, prefix + name) if is_pkg else prefix + name
+            yield module_name
+            if is_pkg:
+                yield from self._walk_modules(path, app_names, module_name + ".")
 
     def _collect_classes_from_module(self, module_name):  # type: (str) -> List[Tuple[str, str]]
         for excluded_module in getattr(

@@ -1,8 +1,12 @@
+import sys
 from typing import Optional, Set  # noqa
+from unittest.mock import patch
 
+import pytest
 from django.conf import settings
 from django.test.utils import override_settings
 
+from django_extensions.import_subclasses import SubclassesFinder
 from tests.management.commands.shell_plus_tests.test_utils import (
     AutomaticShellPlusImportsTestCase,
 )
@@ -17,6 +21,30 @@ from tests.testapp.classes_to_include import (
     FirstDerivedClass,
     IncludedMixin,
 )
+
+
+@pytest.mark.parametrize("models_package", [False, True])
+def test_subclasses_use_installed_app_name(tmp_path, monkeypatch, models_package):
+    app = tmp_path / "local_apps" / "accounts_app"
+    app.mkdir(parents=True)
+    (app.parent / "__init__.py").touch()
+    (app / "__init__.py").touch()
+    if models_package:
+        (app / "models").mkdir()
+        models = app / "models" / "__init__.py"
+    else:
+        models = app / "models.py"
+    models.write_text("class Account(dict): pass\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.syspath_prepend(str(app.parent))
+
+    with patch.dict(sys.modules), override_settings(
+        BASE_DIR=tmp_path, INSTALLED_APPS=[*settings.INSTALLED_APPS, "accounts_app"]
+    ):
+        subclasses = SubclassesFinder([dict]).collect_subclasses()
+        assert subclasses == {"accounts_app.models": [("Account", "Account")]}
+        assert "local_apps.accounts_app" not in sys.modules
+        assert "local_apps.accounts_app.models" not in sys.modules
 
 
 class ImportSubclassesTestCase(AutomaticShellPlusImportsTestCase):
