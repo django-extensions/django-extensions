@@ -89,7 +89,7 @@ class Command(BaseCommand):
             mod_path = inspect.getabsfile(templatetag_mod)
             mod_files = os.listdir(os.path.dirname(mod_path))
             tag_files = [
-                i.rstrip(".py") for i in mod_files if i.endswith(".py") and i[0] != "_"
+                i.removesuffix(".py") for i in mod_files if i.endswith(".py") and i[0] != "_"
             ]
             app_labeled = False
             for taglib in tag_files:
