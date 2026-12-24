@@ -3,6 +3,8 @@ import sys
 import importlib
 
 from io import StringIO
+from unittest.mock import patch
+
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
@@ -51,6 +53,17 @@ class RunScriptTests(TestCase):
                 "Running script 'tests.testapp.scripts.sample_script'",
                 sys.stdout.getvalue(),
             )
+
+
+class ScriptLookupTests(TestCase):
+    def test_noscripts_runs_dotted_module(self):
+        with patch("tests.testapp.scripts.sample_script.run") as run:
+            call_command("runscript", "--noscripts", "tests.testapp.scripts.sample_script")
+        run.assert_called_once_with()
+
+    def test_noscripts_skips_script_directory(self):
+        with self.assertRaises(CommandError):
+            call_command("runscript", "--noscripts", "sample_script")
 
 
 class NonExistentScriptsTests(RunScriptTests):
