@@ -35,3 +35,14 @@ def test_show_template_tags_testapp_with_appconfig():
     assert "App: tests.testapp_with_appconfig\n" in output
     assert "load: dummy_tags_appconfig\n" in output
     assert "Tag: dummy_tag_appconfig\n" in output
+
+
+def test_show_template_tags_name_ending_in_y():
+    out = StringIO()
+    call_command("show_template_tags", "--no-color", stdout=out)
+
+    output = out.getvalue()
+
+    assert "load: happy\n" in output
+    assert "Tag: happy_tag\n" in output
+
