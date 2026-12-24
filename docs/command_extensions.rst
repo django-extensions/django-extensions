@@ -7,6 +7,7 @@ Command Extensions
    :maxdepth: 3
 
    create_template_tags
+   dbshell_plus
    delete_squashed_migrations
    dumpscript
    runscript
@@ -52,6 +53,8 @@ Command Extensions
 * *clear_cache* - Clear django cache, useful when testing or deploying.
 
 * *compile_pyc* - Compile python bytecode files for the project.
+
+* :doc:`dbshell_plus` - Run Django's database shell with a compatible client of your choice.
 
 * *describe_form* - Used to display a form definition for a model. Copy and
   paste the contents into your forms.py and you're ready to go.
