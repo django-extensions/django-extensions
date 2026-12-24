@@ -299,6 +299,8 @@ class AutoSlugField(UniqueFieldMixin, SlugField):
     def deconstruct(self):
         name, path, args, kwargs = super().deconstruct()
         kwargs["populate_from"] = self._populate_from
+        if self.slugify_function is not slugify:
+            kwargs["slugify_function"] = self.slugify_function
         if not self.separator == "-":
             kwargs["separator"] = self.separator
         if self.overwrite is not False:
