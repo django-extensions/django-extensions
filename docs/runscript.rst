@@ -68,6 +68,18 @@ folder and runs them before checking for and running scripts in the
 *project_root/scripts* folder. You can have multiple scripts with the same name
 and they will all be run sequentially.
 
+To run only the project script from the example above, pass its dotted
+Python module path with ``--noscripts``. This skips the usual search in
+the ``scripts`` directories::
+
+  $ python manage.py runscript --noscripts scripts.delete_all_questions
+
+Use ``--fixtures`` to also search for Python scripts in the ``fixtures``
+directories of installed apps and the project. Combine it with ``--noscripts``
+to search only those directories for a script by name::
+
+  $ python manage.py runscript --noscripts --fixtures load_sample_data
+
 Passing arguments
 -----------------
 

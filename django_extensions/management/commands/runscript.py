@@ -53,14 +53,14 @@ class Command(EmailNotificationCommand):
             action="store_true",
             dest="infixtures",
             default=False,
-            help="Also look in app.fixtures subdir",
+            help="Also search the fixtures directories in installed apps and the project.",
         )
         parser.add_argument(
             "--noscripts",
             action="store_true",
             dest="noscripts",
             default=False,
-            help="Do not look in app.scripts subdir",
+            help="Skip the scripts directories. Use a dotted module path or add --fixtures.",
         )
         parser.add_argument(
             "-s",
@@ -142,10 +142,6 @@ class Command(EmailNotificationCommand):
             verbosity = 0
             continue_on_error = True
         email_notifications = options["email_notifications"]
-
-        if len(subdirs) < 1:
-            print(NOTICE("No subdirs to run left."))
-            return
 
         if len(scripts) < 1:
             print(ERROR("Script name required."))
