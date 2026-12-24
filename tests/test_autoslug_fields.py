@@ -1,9 +1,12 @@
+from functools import partial
+
 import pytest
 
 from django.db import migrations, models
 from django.db.migrations.writer import MigrationWriter
 from django.test import TestCase
 from django.utils.encoding import force_bytes
+from django.utils.text import slugify
 
 import django_extensions  # noqa
 from django_extensions.db.fields import AutoSlugField
@@ -307,6 +310,18 @@ class MigrationTest(TestCase):
         # Just make sure it runs for now, and that things look alright.
         result = self.safe_exec(output)
         self.assertIn("Migration", result)
+
+    def test_migration_preserves_custom_slugify_function(self):
+        unicode_slugify = partial(slugify, allow_unicode=True)
+        field = AutoSlugField(populate_from="title", slugify_function=unicode_slugify)
+        value, imports = MigrationWriter.serialize(field)
+        restored = self.safe_exec("\n".join([*imports, f"field = {value}"]))["field"]
+        self.assertEqual(restored.slugify_function("Położnictwo"), "położnictwo")
+
+    def test_default_slugify_function_omitted_from_migrations(self):
+        field = AutoSlugField(populate_from="title")
+        _, _, _, kwargs = field.deconstruct()
+        self.assertNotIn("slugify_function", kwargs)
 
     def test_stable_deconstruct(self):
         slug_field = SluggedTestModel._meta.get_field("slug")

@@ -73,6 +73,14 @@ method within a model.
   pass ``slugify_function`` to :py:class:`~AutoSlugField` field,
   then model's ``slugify_function`` method will take precedence.
 
+If a data migration needs the same slugs, pass a module-level function
+to the field as in the first example. Django doesn't copy custom model
+methods into historical models and can't serialize lambdas. Keep the
+function importable for as long as a migration references it.
+
+If an earlier migration omitted ``slugify_function``, run ``makemigrations``
+to record it for future migrations. This leaves existing slugs unchanged.
+
 RandomCharField
 ---------------
 
