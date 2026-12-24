@@ -46,6 +46,3 @@ def test_show_template_tags_name_ending_in_y():
     assert "load: happy\n" in output
     assert "Tag: happy_tag\n" in output
 
-
-
-
