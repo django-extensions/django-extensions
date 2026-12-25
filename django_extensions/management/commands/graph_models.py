@@ -110,6 +110,12 @@ class Command(BaseCommand):
                 "dest": "disable_abstract_fields",
                 "help": "Do not show the class member fields that were inherited",
             },
+            "--hide-mixins": {
+                "action": "store_true",
+                "default": False,
+                "dest": "hide_mixins",
+                "help": "Hide abstract base class names below model names",
+            },
             "--display-field-choices": {
                 "action": "store_true",
                 "default": False,
