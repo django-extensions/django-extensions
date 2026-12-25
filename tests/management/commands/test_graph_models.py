@@ -169,6 +169,7 @@ def test_disable_abstract_fields_not_active():
     )
 
     output = out.getvalue()
+    assert "AbstractInheritanceTestModelParent" in output
     assert "my_field_that_my_child_will_inherit" in output
 
 
@@ -184,6 +185,22 @@ def test_disable_abstract_fields_active():
 
     output = out.getvalue()
     assert "my_field_that_my_child_will_inherit" not in output
+
+
+def test_hide_mixins_keeps_inherited_fields():
+    out = StringIO()
+    call_command(
+        "graph_models",
+        "django_extensions",
+        "--hide-mixins",
+        include_models=["AbstractInheritanceTestModelChild"],
+        stdout=out,
+    )
+
+    output = out.getvalue()
+    assert "AbstractInheritanceTestModelChild" in output
+    assert "AbstractInheritanceTestModelParent" not in output
+    assert "my_field_that_my_child_will_inherit" in output
 
 
 def test_exclude_models_hides_relationships():

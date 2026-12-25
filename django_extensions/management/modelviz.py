@@ -78,6 +78,7 @@ class ModelGraph:
         self.cli_options = kwargs.get("cli_options", None)
         self.disable_fields = kwargs.get("disable_fields", False)
         self.disable_abstract_fields = kwargs.get("disable_abstract_fields", False)
+        self.hide_mixins = kwargs.get("hide_mixins", False)
         self.include_models = parse_file_or_list(kwargs.get("include_models", ""))
         self.all_applications = kwargs.get("all_applications", False)
         self.use_subgraph = kwargs.get("group_models", False)
@@ -248,6 +249,9 @@ class ModelGraph:
         return attributes
 
     def get_appmodel_abstracts(self, appmodel):
+        if self.hide_mixins:
+            return []
+
         return [
             abstract_model.__name__
             for abstract_model in appmodel.__bases__

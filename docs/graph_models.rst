@@ -182,6 +182,13 @@ Exclude specific models:
   # It will first select the included ones, then filter out the ones to exclude
   $ ./manage.py graph_models -a -I Product* -X *Meta -o my_project_products_sans_meta.png
 
+Hide the names of abstract base classes (mixins) below each model name.
+This keeps inherited fields and inheritance arrows visible.
+
+::
+
+  $ ./manage.py graph_models -a --hide-mixins -o my_project.png
+
 ::
 
   # Create a graph without showing its edges' labels
