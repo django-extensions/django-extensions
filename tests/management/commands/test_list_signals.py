@@ -1,4 +1,6 @@
+import gc
 import re
+import weakref
 from io import StringIO
 
 from django.test import TestCase
@@ -27,3 +29,15 @@ tests.testapp.models.HasOwnerModel (has owner model)
         # Strip line numbers to make the test less brittle
         out = re.sub(r"(?<=#)\d+", "", self.out.getvalue(), flags=re.M)
         self.assertIn(expected_result, out)
+
+    def test_ignores_dead_weakref_proxies(self):
+        target = StringIO()
+        proxy = weakref.proxy(target)
+        del target
+        gc.collect()
+
+        call_command("list_signals", stdout=self.out)
+
+        self.assertIn("tests.testapp.models.dummy_handler", self.out.getvalue())
+        with self.assertRaises(ReferenceError):
+            proxy.getvalue()

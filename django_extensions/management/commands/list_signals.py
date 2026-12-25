@@ -46,7 +46,8 @@ class Command(BaseCommand):
         all_models = apps.get_models(include_auto_created=True, include_swapped=True)
         model_lookup = {id(m): m for m in all_models}
 
-        signals = [obj for obj in gc.get_objects() if isinstance(obj, ModelSignal)]
+        # isinstance() can dereference a dead weakref proxy in the GC list.
+        signals = [obj for obj in gc.get_objects() if issubclass(type(obj), ModelSignal)]
         models = defaultdict(lambda: defaultdict(list))
 
         for signal in signals:
