@@ -94,6 +94,13 @@ character field would yield about 2 billion. Below are some examples::
     >>> RandomCharField(length=12, lowercase=True, include_digits=False)
     pzolbemetmok
 
+For codes that people need to read and type, set ``avoid_similar=True`` to
+exclude uppercase ``I`` and ``O``, lowercase ``l`` and the digit ``0``.
+This option is off by default and only affects newly generated values::
+
+    >>> RandomCharField(length=8, avoid_similar=True)
+    K7m2V9aB
+
 CreationDateTimeField
 ---------------------
 

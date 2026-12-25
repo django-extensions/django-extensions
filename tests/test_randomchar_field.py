@@ -3,6 +3,8 @@ import pytest
 
 from django.test import TestCase
 
+from django_extensions.db.fields import RandomCharField
+
 from .testapp.models import (
     RandomCharTestModel,
     RandomCharTestModelUnique,
@@ -63,6 +65,32 @@ class RandomCharFieldTest(TestCase):
         m.save()
         for c in m.random_char_field:
             assert c in string.punctuation, m.random_char_field
+
+    def testRandomCharFieldAvoidSimilar(self):
+        alphanumeric = set(string.ascii_letters + string.digits)
+        for options, expected in [
+            ({}, alphanumeric),
+            ({"avoid_similar": True}, alphanumeric - {"I", "l", "O", "0"}),
+            ({"avoid_similar": True, "include_alpha": False}, set("123456789")),
+            (
+                {"avoid_similar": True, "uppercase": True, "include_digits": False, "include_punctuation": True},
+                set(string.ascii_uppercase + string.punctuation) - {"I", "O"},
+            ),
+        ]:
+            with self.subTest(options=options):
+                field = RandomCharField(length=8, **options)
+                field.set_attributes_from_name("random_char_field")
+                with mock.patch("django_extensions.db.fields.get_random_string", return_value="12345678") as generate:
+                    field.pre_save(RandomCharTestModel(), add=True)
+                assert set(generate.call_args.args[1]) == expected
+
+    def testRandomCharFieldAvoidSimilarDeconstruct(self):
+        assert "avoid_similar" not in RandomCharField(length=8).deconstruct()[3]
+        assert RandomCharField(length=8, avoid_similar=True).clone().avoid_similar is True
+
+    def testRandomCharFieldAvoidSimilarValidation(self):
+        with pytest.raises(ValueError, match="avoid_similar"):
+            RandomCharField(length=8, avoid_similar="yes")
 
     def testRandomCharTestModelLowercaseAlphaDigits(self):
         m = RandomCharTestModelLowercaseAlphaDigits()
