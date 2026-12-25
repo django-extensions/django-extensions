@@ -339,6 +339,9 @@ class RandomCharField(UniqueFieldMixin, CharField):
     include_punctuation
         If set to True, include punctuation characters (default: False)
 
+    avoid_similar
+        If set to True, exclude I, l, O and 0 from generated values (default: False)
+
     keep_default
         If set to True, keeps the default initialization value (default: False)
     """
@@ -367,6 +370,8 @@ class RandomCharField(UniqueFieldMixin, CharField):
         self.include_punctuation = kwargs.pop("include_punctuation", False)
         self.keep_default = kwargs.pop("keep_default", False)
         self.check_is_bool("include_punctuation")
+        self.avoid_similar = kwargs.pop("avoid_similar", False)
+        self.check_is_bool("avoid_similar")
         self.max_unique_query_attempts = kwargs.pop(
             "max_unique_query_attempts", MAX_UNIQUE_QUERY_ATTEMPTS
         )
@@ -416,6 +421,9 @@ class RandomCharField(UniqueFieldMixin, CharField):
         if self.include_punctuation:
             population += string.punctuation
 
+        if self.avoid_similar:
+            population = "".join(char for char in population if char not in "IlO0")
+
         random_chars = self.random_char_generator(population)
         if not self.unique and not self.in_unique_together(model_instance):
             new = next(random_chars)
@@ -445,6 +453,8 @@ class RandomCharField(UniqueFieldMixin, CharField):
             kwargs["include_digits"] = self.include_digits
         if self.include_punctuation is True:
             kwargs["include_punctuation"] = self.include_punctuation
+        if self.avoid_similar is True:
+            kwargs["avoid_similar"] = self.avoid_similar
         if self.unique is True:
             kwargs["unique"] = self.unique
         return name, path, args, kwargs
