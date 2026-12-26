@@ -65,7 +65,7 @@ class Command(BaseCommand):
                     continue
                 receiver_id, sender_id = lookup
 
-                model = model_lookup.get(sender_id, "_unknown_")
+                model = model_lookup.get(sender_id)
                 if model:
                     models[model][signal_name].append(
                         MSG.format(
