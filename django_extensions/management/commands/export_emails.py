@@ -129,7 +129,7 @@ class Command(BaseCommand):
 
     def google(self, qs):
         """CSV format suitable for importing into google GMail"""
-        csvf = csv.writer(sys.stdout)
+        csvf = csv.writer(self.stdout)
         csvf.writerow(["Name", "Email"])
         for ent in qs:
             csvf.writerow([self.full_name(**ent), ent.get("email", "")])
@@ -139,7 +139,7 @@ class Command(BaseCommand):
         CSV format suitable for importing into linkedin Groups.
         perfect for pre-approving members of a linkedin group.
         """
-        csvf = csv.writer(sys.stdout)
+        csvf = csv.writer(self.stdout)
         csvf.writerow(["First Name", "Last Name", "Email"])
         for ent in qs:
             csvf.writerow(
@@ -152,7 +152,7 @@ class Command(BaseCommand):
 
     def outlook(self, qs):
         """CSV format suitable for importing into outlook"""
-        csvf = csv.writer(sys.stdout)
+        csvf = csv.writer(self.stdout)
         columns = [
             "Name",
             "E-mail Address",
@@ -192,7 +192,6 @@ class Command(BaseCommand):
             )
             sys.exit(1)
 
-        out = sys.stdout
         for ent in qs:
             card = vobject.vCard()
             card.add("fn").value = self.full_name(**ent)
@@ -208,4 +207,4 @@ class Command(BaseCommand):
                 emailpart.value = ent["email"]
                 emailpart.type_param = "INTERNET"
 
-            out.write(card.serialize())
+            self.stdout.write(card.serialize())
