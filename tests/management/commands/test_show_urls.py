@@ -56,6 +56,25 @@ class ShowUrlsExceptionsTests(TestCase):
 
 @override_settings(ROOT_URLCONF="tests.management.commands.test_show_urls")
 class ShowUrlsTests(TestCase):
+    def test_commas_in_urls_and_names_stay_in_their_columns(self):
+        routes = [path("map/1,2/", function_based_view, name="point,detail")]
+        with patch(f"{__name__}.urlpatterns", routes):
+            for style, separator in (("table", " | "), ("aligned", "   ")):
+                with self.subTest(style=style):
+                    out = StringIO()
+                    call_command(
+                        "show_urls", f"--format={style}", stdout=out, no_color=True
+                    )
+                    self.assertEqual(
+                        out.getvalue().splitlines()[-1].split(separator),
+                        [
+                            "/map/1,2/",
+                            f"{__name__}.function_based_view",
+                            "point,detail",
+                            "",
+                        ],
+                    )
+
     @patch("sys.stdout", new_callable=StringIO)
     def test_should_show_urls_unsorted_but_same_order_as_found_in_url_patterns(
         self, m_stdout
