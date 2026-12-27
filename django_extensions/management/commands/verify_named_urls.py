@@ -90,7 +90,7 @@ class Command(BaseCommand):
         settings.TEMPLATES[0]["DIRS"] = list(template_dirs)
 
         self.template_parse_errors = 0
-        self.names_re = re.compile(r"\{%\s*url\s*['\"]([\w\-]+)['\"]")
+        self.names_re = re.compile(r"\{%\s*url\s*['\"]([\w.:-]+)['\"]")
 
         for template_dir in template_dirs:
             for root, dirs, filenames in os.walk(template_dir):
