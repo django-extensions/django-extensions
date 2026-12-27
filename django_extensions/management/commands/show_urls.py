@@ -15,8 +15,8 @@ from django_extensions.utils.extract_views_from_urlpatterns import (
 
 FMTR = {
     "dense": "{url}\t{module}\t{url_name}\t{decorator}",
-    "table": "{url},{module},{url_name},{decorator}",
-    "aligned": "{url},{module},{url_name},{decorator}",
+    "table": "",
+    "aligned": "",
     "verbose": "{url}\n\tController: {module}\n\tURL Name: {url_name}\n\tDecorators: {decorator}\n",  # noqa: E501
     "json": "",
     "pretty-json": "",
@@ -141,22 +141,27 @@ class Command(BaseCommand):
                     }
                 )
             else:
-                views.append(
-                    fmtr.format(
-                        module="{0}.{1}".format(
-                            style.MODULE(func.__module__), style.MODULE_NAME(func_name)
-                        ),
-                        url_name=style.URL_NAME(url_name),
-                        url=style.URL(url),
-                        decorator=decorator,
-                    ).strip()
+                module = "{0}.{1}".format(
+                    style.MODULE(func.__module__), style.MODULE_NAME(func_name)
                 )
+                url = style.URL(url)
+                url_name = style.URL_NAME(url_name)
+                if format_style in ("table", "aligned"):
+                    views.append((url, module, url_name, decorator))
+                else:
+                    views.append(
+                        fmtr.format(
+                            module=module,
+                            url_name=url_name,
+                            url=url,
+                            decorator=decorator,
+                        ).strip()
+                    )
 
         if not options["unsorted"] and format_style != "json":
             views = sorted(views)
 
         if format_style == "aligned":
-            views = [row.split(",", 3) for row in views]
             widths = [len(max(columns, key=len)) for columns in zip(*views)]
             views = [
                 "   ".join(
@@ -167,7 +172,6 @@ class Command(BaseCommand):
         elif format_style == "table":
             # Reformat all data and show in a table format
 
-            views = [row.split(",", 3) for row in views]
             widths = [len(max(columns, key=len)) for columns in zip(*views)]
             table_views = []
 
