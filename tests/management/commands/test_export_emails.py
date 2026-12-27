@@ -1,3 +1,5 @@
+from io import StringIO
+
 from django.core.management import call_command
 
 from django_extensions.management.commands.export_emails import full_name
@@ -120,3 +122,13 @@ def test_full_name():
     fake_user2 = {"first_name": "", "last_name": "", "username": "niccolas"}
     name2 = full_name(**fake_user2)
     assert name2 == fake_user2["username"]
+
+
+@pytest.mark.django_db()
+@pytest.mark.parametrize("output_format", ["google", "linkedin", "outlook", "vcard"])
+def test_export_emails_respects_stdout(output_format, capsys):
+    output = StringIO()
+    call_command("export_emails", format=output_format, stdout=output)
+
+    assert "@" in output.getvalue()
+    assert capsys.readouterr().out == ""
