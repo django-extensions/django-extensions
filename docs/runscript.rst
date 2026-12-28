@@ -68,6 +68,20 @@ folder and runs them before checking for and running scripts in the
 *project_root/scripts* folder. You can have multiple scripts with the same name
 and they will all be run sequentially.
 
+Identifying the running script
+-----------------------------
+
+Use Python's ``__name__`` inside the script to tell which module is running,
+even when several apps provide a script with the same name::
+
+  # polls/scripts/report.py
+  def run(*args):
+      print(__name__)                     # polls.scripts.report
+      print(__name__.rsplit('.', 1)[-1])  # report
+
+This also works when you invoke ``runscript`` through ``call_command()``,
+where ``sys.argv`` may contain arguments for a different command.
+
 Passing arguments
 -----------------
 
