@@ -79,6 +79,11 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if len(args) > 1:
             raise CommandError("extra arguments supplied")
+        if options["format"] not in FORMATS:
+            raise CommandError(
+                "Unknown format '%s'. Valid formats are: %s"
+                % (options["format"], ", ".join(FORMATS))
+            )
         group = options["group"]
         if group and not Group.objects.filter(name=group).count() == 1:
             names = "', '".join(g["name"] for g in Group.objects.values("name"))
