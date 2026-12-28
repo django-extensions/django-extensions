@@ -21,6 +21,7 @@ from django_extensions.utils.deprecation import RemovedInNextVersionWarning
 
 class Command(BaseCommand):
     help = "Resets the database for this project."
+    stealth_options = ("noinput",)
 
     def add_arguments(self, parser):
         super().add_arguments(parser)
@@ -104,6 +105,8 @@ class Command(BaseCommand):
         Note: Transaction wrappers are in reverse as a work around for
         autocommit, anybody know how to do this the right way?
         """
+        if options.get("noinput", False):
+            options["interactive"] = False
         database = options["database"]
         if options["router"] != DEFAULT_DB_ALIAS:
             warnings.warn(

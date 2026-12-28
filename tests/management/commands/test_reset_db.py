@@ -76,6 +76,18 @@ class ResetDbSqlite3Tests(TestCase):
         m_unlink.assert_called_once_with("test_db.sqlite3")
 
     @mock.patch("sys.stdout", new_callable=StringIO)
+    @mock.patch.object(os, "unlink")
+    @mock.patch("django_extensions.management.commands.reset_db.input")
+    def test_should_accept_noinput_keyword_argument(
+        self, m_input, m_unlink, m_stdout
+    ):
+        call_command("reset_db", noinput=True, verbosity=2)
+
+        m_input.assert_not_called()
+        self.assertEqual("Reset successful.\n", m_stdout.getvalue())
+        m_unlink.assert_called_once_with("test_db.sqlite3")
+
+    @mock.patch("sys.stdout", new_callable=StringIO)
     @mock.patch.object(
         os,
         "unlink",
