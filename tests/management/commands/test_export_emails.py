@@ -1,4 +1,4 @@
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 
 from django_extensions.management.commands.export_emails import full_name
 
@@ -46,6 +46,13 @@ def test_do_export_emails_stdout_end(capsys):
 
     out, err = capsys.readouterr()
     assert '"Frédéric Mistral" <frederic_mistral@gmail.com>;\n\n' in out
+
+
+def test_export_emails_rejects_unknown_format():
+    with pytest.raises(CommandError, match="Unknown format 'csv'.*google"):
+        call_command("export_emails", "--format=csv")
+    with pytest.raises(CommandError, match="Unknown format 'csv'.*google"):
+        call_command("export_emails", format="csv")
 
 
 @pytest.mark.django_db()
