@@ -46,9 +46,11 @@ class Command(BaseCommand):
             for value in app_label_models:
                 if "." in value:
                     app_label, model = value.split(".")
-                    qs = ContentType.objects.filter(app_label=app_label, model=model)
+                    qs = ContentType.objects.filter(
+                        app_label=app_label, model=model.lower()
+                    )
                 else:
-                    qs = ContentType.objects.filter(model=value)
+                    qs = ContentType.objects.filter(model=value.lower())
 
                 if not qs:
                     raise CommandError(f"Content type not found for '{value}'.")

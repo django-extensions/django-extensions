@@ -82,6 +82,11 @@ class ShowPermissionsTests(TestCase):
         )
         self.assertIn("auth.change_user", output)
 
+    def test_accepts_model_class_names(self):
+        for name in ("auth.User", "User"):
+            with self.subTest(name=name):
+                self.assertIn("auth.change_user", self._run_command(name))
+
     def test_should_raise_error_for_invalid_model(self):
         with self.assertRaisesMessage(
             Exception, "Content type not found for 'fakeapp.nosuchmodel'"
