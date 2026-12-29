@@ -36,6 +36,9 @@ To get started we just use the *runserver_plus* command instead of the normal
 Note: all normal runserver options apply. In other words, if you need to change
 the port number or the host information, you can do so like you would normally.
 
+Use ``--skip-checks`` to skip Django's system checks on startup and on each
+reload. As with ``runserver``, the server still checks for unapplied migrations.
+
 
 Usage
 -----

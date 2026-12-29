@@ -222,6 +222,11 @@ class Command(BaseCommand):
             help="Tells Django to NOT use the auto-reloader.",
         )
         parser.add_argument(
+            "--skip-checks",
+            action="store_true",
+            help="Skip system checks.",
+        )
+        parser.add_argument(
             "--browser",
             action="store_true",
             dest="open_browser",
@@ -576,11 +581,11 @@ class Command(BaseCommand):
 
         self.nopin = options["nopin"]
 
-        if self.show_startup_messages:
-            print("Performing system checks...\n")
-
         try:
-            check_errors(self.check)(display_num_errors=self.show_startup_messages)
+            if not options["skip_checks"]:
+                if self.show_startup_messages:
+                    print("Performing system checks...\n")
+                check_errors(self.check)(display_num_errors=self.show_startup_messages)
             check_errors(self.check_migrations)()
             handler = check_errors(self.get_handler)(**options)
         except Exception as exc:
