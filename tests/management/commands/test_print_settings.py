@@ -1,4 +1,5 @@
 import json
+from io import StringIO
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,17 @@ def test_without_args(capsys):
     out, err = capsys.readouterr()
     assert "DEBUG" in out
     assert "INSTALLED_APPS" in out
+
+
+@pytest.mark.parametrize("output_format", ["simple", "text", "json", "yaml", "pprint", "value"])
+def test_redirected_output(output_format, capsys):
+    if output_format == "yaml":
+        pytest.importorskip("yaml")
+    output = StringIO()
+    call_command("print_settings", "DEBUG", format=output_format, stdout=output)
+
+    assert "false" in output.getvalue().lower()
+    assert capsys.readouterr().out == ""
 
 
 def test_with_setting_args(capsys):
