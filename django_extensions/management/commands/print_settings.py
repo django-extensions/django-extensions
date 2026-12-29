@@ -67,21 +67,21 @@ class Command(BaseCommand):
         indent = options["indent"]
 
         if output_format == "json":
-            print(json.dumps(settings_dct, indent=indent, default=str))
+            self.stdout.write(json.dumps(settings_dct, indent=indent, default=str))
         elif output_format == "yaml":
             import yaml  # requires PyYAML
 
-            print(yaml.dump(settings_dct, indent=indent))
+            self.stdout.write(yaml.dump(settings_dct, indent=indent))
         elif output_format == "pprint":
-            from pprint import pprint
+            from pprint import pformat
 
-            pprint(settings_dct)
+            self.stdout.write(pformat(settings_dct))
         elif output_format == "text":
             for key, value in settings_dct.items():
-                print("%s = %s" % (key, value))
+                self.stdout.write("%s = %s" % (key, value))
         elif output_format == "value":
             for value in settings_dct.values():
-                print(value)
+                self.stdout.write(str(value))
         else:
             for key, value in settings_dct.items():
-                print("%-40s = %r" % (key, value))
+                self.stdout.write("%-40s = %r" % (key, value))
