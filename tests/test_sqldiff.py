@@ -4,9 +4,10 @@ from io import StringIO
 
 from django.conf import settings
 from django.apps import apps
+from django.core.management import call_command, CommandError
+from django.db import connections
 from django.test import TestCase
 
-# from django.core.management import call_command
 from django_extensions.management.commands.sqldiff import (
     SqliteSQLDiff,
     Command,
@@ -30,6 +31,10 @@ class SqlDiffTests(TestCase):
         self.options = self.parser.parse_args(args=self.args)
         self.tmp_out = StringIO()
         self.tmp_err = StringIO()
+
+    def test_unknown_database(self):
+        with self.assertRaisesRegex(CommandError, "invalid choice.*missing_database"):
+            self.parser.parse_args(["-a", "--database=missing_database"])
 
     def _include_proxy_models_testing(self, should_include_proxy_models):  # type: (bool) -> ()
         if should_include_proxy_models:
@@ -185,3 +190,19 @@ class SqlDiffTests(TestCase):
             """select 1 as "foo", 1 + 1 as "BAR";""", []
         )
         self.assertEqual(postgresql_dict, [{"BAR": 2, "foo": 1}])
+
+
+class SqlDiffDatabaseTests(TestCase):
+    databases = {"default", "reporting"}
+
+    def test_database_option(self):
+        table = SqlDiff._meta.db_table
+        with connections["reporting"].cursor() as cursor:
+            cursor.execute(f'ALTER TABLE "{table}" ADD COLUMN reporting_only integer')
+
+        output = StringIO()
+        with self.assertNumQueries(0):
+            call_command("sqldiff", "testapp", "--database=reporting", stdout=output)
+
+        self.assertIn(f'ALTER TABLE "{table}"', output.getvalue())
+        self.assertIn('DROP COLUMN "reporting_only"', output.getvalue())
