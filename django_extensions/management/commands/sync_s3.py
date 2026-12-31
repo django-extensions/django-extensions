@@ -66,7 +66,7 @@ from typing import List  # NOQA
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from io import StringIO
+from io import BytesIO
 
 from django_extensions.management.utils import signalcommand
 
@@ -326,7 +326,7 @@ class Command(BaseCommand):
 
     def compress_string(self, s):
         """Gzip a given string."""
-        zbuf = StringIO()
+        zbuf = BytesIO()
         zfile = gzip.GzipFile(mode="wb", compresslevel=6, fileobj=zbuf)
         zfile.write(s)
         zfile.close()

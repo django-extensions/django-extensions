@@ -1,9 +1,10 @@
+import gzip
 import os
 import shutil
 
 from django.conf import settings
 from django.core.management import CommandError, call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.test.utils import override_settings
 from io import StringIO
 
@@ -224,6 +225,14 @@ class SyncS3Tests(TestCase):
                     self.assertEqual(len(dirs), 1)
                 elif dir_name == "testdir3":
                     self.assertEqual(len(dirs), 5)
+
+
+class SyncS3CompressStringTests(SimpleTestCase):
+    def test_compress_string_returns_gzipped_bytes(self):
+        data = b"hello world" * 100
+        compressed = Command().compress_string(data)
+        self.assertIsInstance(compressed, bytes)
+        self.assertEqual(gzip.decompress(compressed), data)
 
 
 @patch("django_extensions.management.commands.sync_s3.HAS_BOTO", Mock(side_effect=True))
