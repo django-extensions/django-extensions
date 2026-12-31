@@ -28,7 +28,8 @@ from django.apps import apps
 from django.core.management import BaseCommand, CommandError
 from django.core.management.base import OutputWrapper
 from django.core.management.color import no_style
-from django.db import connection, transaction, models
+from django.db import DEFAULT_DB_ALIAS, connections, models
+from django.db import connection as default_connection
 from django.db.models import UniqueConstraint
 from django.db.models.fields import AutoField, IntegerField
 from django.db.models.options import normalize_together
@@ -54,11 +55,11 @@ def flatten(lst, ltypes=(list, tuple)):
     return ltype(lst)
 
 
-def all_local_fields(meta):
+def all_local_fields(meta, connection=default_connection):
     all_fields = []
     if meta.proxy:
         for parent in meta.parents:
-            all_fields.extend(all_local_fields(parent._meta))
+            all_fields.extend(all_local_fields(parent._meta, connection))
     else:
         for f in meta.local_fields:
             col_type = f.db_type(connection=connection)
@@ -146,7 +147,7 @@ class SQLDiff:
             style.SQL_KEYWORD("REFERENCES"),
             style.SQL_TABLE(qn(args[2])),
             style.SQL_FIELD(qn(args[3])),
-            connection.ops.deferrable_sql(),
+            self.connection.ops.deferrable_sql(),
         )
     )
     SQL_INDEX_MISSING_IN_DB = lambda self, style, qn, args: (
@@ -245,7 +246,8 @@ class SQLDiff:
         self.stdout = stdout
         self.stderr = stderr
 
-        self.introspection = connection.introspection
+        self.connection = connections[options.get("database", DEFAULT_DB_ALIAS)]
+        self.introspection = self.connection.introspection
 
         self.differences = []
         self.unknown_db_fields = {}
@@ -272,7 +274,7 @@ class SQLDiff:
         }
 
     def load(self):
-        self.cursor = connection.cursor()
+        self.cursor = self.connection.cursor()
         self.django_tables = self.introspection.django_table_names(
             only_existing=self.options["only_existing"]
         )
@@ -326,7 +328,7 @@ class SQLDiff:
 
         code from snippet at https://www.djangosnippets.org/snippets/1383/
         """
-        cursor = connection.cursor()
+        cursor = self.connection.cursor()
         cursor.execute(query, param)
         fieldnames = [name[0] for name in cursor.description]
         fieldnames = self.format_field_names(fieldnames)
@@ -339,7 +341,7 @@ class SQLDiff:
         return result
 
     def get_field_model_type(self, field):
-        return field.db_type(connection=connection)
+        return field.db_type(connection=self.connection)
 
     def get_field_db_type_kwargs(
         self,
@@ -429,7 +431,7 @@ class SQLDiff:
         kwargs.update(extra_kwargs)
 
         field_class = self.get_field_class(reverse_type)
-        field_db_type = field_class(**kwargs).db_type(connection=connection)
+        field_db_type = field_class(**kwargs).db_type(connection=self.connection)
 
         tablespace = field.db_tablespace
         if not tablespace:
@@ -498,8 +500,8 @@ class SQLDiff:
     def find_unique_missing_in_db(
         self, meta, table_indexes, table_constraints, table_name, skip_list=None
     ):
-        schema_editor = connection.SchemaEditorClass(connection)
-        for field in all_local_fields(meta):
+        schema_editor = self.connection.SchemaEditorClass(self.connection)
+        for field in all_local_fields(meta, self.connection):
             if skip_list and field.attname in skip_list:
                 continue
             if field.unique and meta.managed:
@@ -519,7 +521,7 @@ class SQLDiff:
                 self.add_difference(
                     "unique-missing-in-db", table_name, [attname], index_name + "_uniq"
                 )
-                db_type = field.db_type(connection=connection)
+                db_type = field.db_type(connection=self.connection)
                 if db_type.startswith("varchar"):
                     self.add_difference(
                         "index-missing-in-db",
@@ -562,7 +564,7 @@ class SQLDiff:
     def find_unique_missing_in_model(
         self, meta, table_indexes, table_constraints, table_name
     ):
-        fields = dict([(field.column, field) for field in all_local_fields(meta)])
+        fields = {f.column: f for f in all_local_fields(meta, self.connection)}
         unique_together = self.get_unique_together(meta)
 
         for constraint_name, constraint in table_constraints.items():
@@ -588,8 +590,8 @@ class SQLDiff:
     def find_index_missing_in_db(
         self, meta, table_indexes, table_constraints, table_name
     ):
-        schema_editor = connection.SchemaEditorClass(connection)
-        for field in all_local_fields(meta):
+        schema_editor = self.connection.SchemaEditorClass(self.connection)
+        for field in all_local_fields(meta, self.connection):
             if field.db_index:
                 attname = field.db_column or field.attname
                 if attname not in table_indexes:
@@ -597,7 +599,7 @@ class SQLDiff:
                     self.add_difference(
                         "index-missing-in-db", table_name, [attname], index_name, ""
                     )
-                    db_type = field.db_type(connection=connection)
+                    db_type = field.db_type(connection=self.connection)
                     if db_type.startswith("varchar"):
                         self.add_difference(
                             "index-missing-in-db",
@@ -640,7 +642,7 @@ class SQLDiff:
     def find_index_missing_in_model(
         self, meta, table_indexes, table_constraints, table_name
     ):
-        fields = dict([(field.column, field) for field in all_local_fields(meta)])
+        fields = {f.column: f for f in all_local_fields(meta, self.connection)}
         meta_index_names = [idx.name for idx in meta.indexes]
         index_together = self.get_index_together(meta)
 
@@ -680,7 +682,7 @@ class SQLDiff:
                     continue
                 if constraint["index"] and field.db_index:
                     continue
-                if constraint["check"] and field.db_check(connection=connection):
+                if constraint["check"] and field.db_check(connection=self.connection):
                     continue
                 if getattr(field, "spatial_index", False):
                     continue
@@ -713,7 +715,7 @@ class SQLDiff:
                     op = "fkey-missing-in-db"
                 else:
                     op = "field-missing-in-db"
-                field_output.append(field.db_type(connection=connection))
+                field_output.append(field.db_type(connection=self.connection))
                 if self.options["include_defaults"] and field.has_default():
                     field_output.append(
                         "DEFAULT %s" % field.get_prep_value(field.get_default())
@@ -725,7 +727,7 @@ class SQLDiff:
 
     def find_field_type_differ(self, meta, table_description, table_name, func=None):
         db_fields = dict([(row[0], row) for row in table_description])
-        for field in all_local_fields(meta):
+        for field in all_local_fields(meta, self.connection):
             if field.name not in db_fields:
                 continue
             description = db_fields[field.name]
@@ -751,7 +753,7 @@ class SQLDiff:
         self, meta, table_description, table_name, func=None
     ):
         db_fields = dict([(row[0], row) for row in table_description])
-        for field in all_local_fields(meta):
+        for field in all_local_fields(meta, self.connection):
             if field.name not in db_fields:
                 continue
             description = db_fields[field.name]
@@ -766,7 +768,7 @@ class SQLDiff:
             if func:
                 model_type, db_type = func(field, description, model_type, db_type)
 
-            model_check = field.db_parameters(connection=connection)["check"]
+            model_check = field.db_parameters(connection=self.connection)["check"]
             if " CHECK" in db_type:
                 db_type, db_check = db_type.split(" CHECK", 1)
                 db_check = db_check.strip().lstrip("(").rstrip(")")
@@ -786,7 +788,7 @@ class SQLDiff:
         if not self.can_detect_notnull_differ:
             return
 
-        for field in all_local_fields(meta):
+        for field in all_local_fields(meta, self.connection):
             attname = field.db_column or field.attname
             if (table_name, attname) in self.new_db_fields:
                 continue
@@ -838,7 +840,7 @@ class SQLDiff:
             fieldmap = dict(
                 [
                     (field.db_column or field.get_attname(), field)
-                    for field in all_local_fields(meta)
+                    for field in all_local_fields(meta, self.connection)
                 ]
             )
 
@@ -854,7 +856,7 @@ class SQLDiff:
                 self.add_difference(
                     "error", "unable to introspect table: %s" % str(e).strip()
                 )
-                transaction.rollback()  # reset transaction
+                self.connection.rollback()  # reset transaction
                 continue
 
             # map table_constraints into table_indexes
@@ -991,7 +993,7 @@ class SQLDiff:
             self.stdout.write("")
 
         cur_app_label = None
-        qn = connection.ops.quote_name
+        qn = self.connection.ops.quote_name
         if not self.has_differences:
             if not self.dense:
                 self.stdout.write(style.SQL_KEYWORD("-- No differences"))
@@ -1122,7 +1124,7 @@ class MySQLDiff(SQLDiff):
     def find_index_missing_in_model(
         self, meta, table_indexes, table_constraints, table_name
     ):
-        fields = dict([(field.column, field) for field in all_local_fields(meta)])
+        fields = {f.column: f for f in all_local_fields(meta, self.connection)}
         meta_index_names = [idx.name for idx in meta.indexes]
         index_together = self.get_index_together(meta)
         unique_together = self.get_unique_together(meta)
@@ -1168,7 +1170,7 @@ class MySQLDiff(SQLDiff):
                     continue
                 if constraint["index"] and field.db_index:
                     continue
-                if constraint["check"] and field.db_check(connection=connection):
+                if constraint["check"] and field.db_check(connection=self.connection):
                     continue
                 if getattr(field, "spatial_index", False):
                     continue
@@ -1187,8 +1189,8 @@ class MySQLDiff(SQLDiff):
     def find_unique_missing_in_db(
         self, meta, table_indexes, table_constraints, table_name, skip_list=None
     ):
-        schema_editor = connection.SchemaEditorClass(connection)
-        for field in all_local_fields(meta):
+        schema_editor = self.connection.SchemaEditorClass(self.connection)
+        for field in all_local_fields(meta, self.connection):
             if skip_list and field.attname in skip_list:
                 continue
             if field.unique and meta.managed:
@@ -1208,7 +1210,7 @@ class MySQLDiff(SQLDiff):
                 self.add_difference(
                     "unique-missing-in-db", table_name, [attname], index_name + "_uniq"
                 )
-                db_type = field.db_type(connection=connection)
+                db_type = field.db_type(connection=self.connection)
                 if db_type.startswith("varchar"):
                     self.add_difference(
                         "index-missing-in-db",
@@ -1276,7 +1278,7 @@ class SqliteSQLDiff(SQLDiff):
 
         unique_columns = [
             field.db_column or field.attname
-            for field in all_local_fields(meta)
+            for field in all_local_fields(meta, self.connection)
             if field.unique
         ]
 
@@ -1681,6 +1683,12 @@ to check/debug ur models compared to the real database tables and columns."""  #
         super().add_arguments(parser)
         parser.add_argument("app_label", nargs="*")
         parser.add_argument(
+            "--database",
+            default=DEFAULT_DB_ALIAS,
+            choices=tuple(connections),
+            help='Database to inspect. Defaults to "%s".' % DEFAULT_DB_ALIAS,
+        )
+        parser.add_argument(
             "--all-applications",
             "-a",
             action="store_true",
@@ -1746,24 +1754,11 @@ to check/debug ur models compared to the real database tables and columns."""  #
 
     @signalcommand
     def handle(self, *args, **options):
-        from django.conf import settings
-
         app_labels = options["app_label"]
-        engine = None
-        if hasattr(settings, "DATABASES"):
-            engine = settings.DATABASES["default"]["ENGINE"]
-        else:
-            engine = settings.DATABASE_ENGINE
-
+        database = options["database"]
+        engine = connections[database].settings_dict["ENGINE"].split(".")[-1]
         if engine == "dummy":
-            # This must be the "dummy" database backend, which means the user
-            # hasn't set DATABASE_ENGINE.
-            raise CommandError(
-                "Django doesn't know which syntax to use for your SQL statements, "
-                "because you haven't specified the DATABASE_ENGINE setting. "
-                "Edit your settings file and change DATABASE_ENGINE to something like "
-                "'postgresql' or 'mysql'."
-            )
+            raise CommandError("No database engine configured for '%s'." % database)
 
         if options["all_applications"]:
             app_models = apps.get_models(include_auto_created=True)
@@ -1786,13 +1781,13 @@ to check/debug ur models compared to the real database tables and columns."""  #
         if migrate_for_tests:
             from django.core.management import call_command
 
-            call_command("migrate", *app_labels, no_input=True, run_syncdb=True)
-
-        if not engine:
-            engine = connection.__module__.split(".")[-2]
-
-        if "." in engine:
-            engine = engine.split(".")[-1]
+            call_command(
+                "migrate",
+                *app_labels,
+                database=database,
+                no_input=True,
+                run_syncdb=True,
+            )
 
         cls = DATABASE_SQLDIFF_CLASSES.get(engine, GenericSQLDiff)
         sqldiff_instance = cls(

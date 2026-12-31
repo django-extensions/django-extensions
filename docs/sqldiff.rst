@@ -38,6 +38,12 @@ Example Usage
   # View SQL differences for all installed applications
   $ ./manage.py sqldiff -a
 
+By default, ``sqldiff`` compares models against the ``default`` database.
+Use ``--database`` to select another alias from ``DATABASES``. This changes the
+database inspected. The app labels or ``-a`` still determine which models to compare::
+
+  $ ./manage.py sqldiff -a --database=reporting
+
 ::
 
   # View SQL differences for all installed applications using text instead of SQL

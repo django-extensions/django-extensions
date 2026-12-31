@@ -39,7 +39,8 @@ DATABASES = {
         "PASSWORD": os.environ.get("DJANGO_EXTENSIONS_DATABASE_PASSWORD"),
         "HOST": os.environ.get("DJANGO_EXTENSIONS_DATABASE_HOST"),
         "PORT": os.environ.get("DJANGO_EXTENSIONS_DATABASE_PORT"),
-    }
+    },
+    "reporting": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
 }
 
 SITE_ID = 1
