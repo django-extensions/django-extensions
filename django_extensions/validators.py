@@ -112,8 +112,8 @@ class HexValidator:
 
         try:
             binascii.unhexlify(value)
-        except (TypeError, binascii.Error):
-            raise ValidationError(self.messages["invalid"], code="hex_only")
+        except (TypeError, ValueError):
+            raise ValidationError(self.message, code=self.code)
 
     def __eq__(self, other):
         return (

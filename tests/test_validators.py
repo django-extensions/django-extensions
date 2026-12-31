@@ -108,8 +108,18 @@ class TestHexValidator(SimpleTestCase):
     def test_custom_message_and_code(self):
         self.validator = HexValidator(message="message", code="code")
 
-        self.assertEqual(self.validator.message, "message")
-        self.assertEqual(self.validator.code, "code")
+        with self.assertRaises(ValidationError) as err:
+            self.validator("gg")
+
+        self.assertEqual(err.exception.message, "message")
+        self.assertEqual(err.exception.code, "code")
+
+    def test_non_ascii_input(self):
+        with self.assertRaises(ValidationError) as err:
+            HexValidator()("é0")
+
+        self.assertEqual(err.exception.message, "Only a hex string is allowed.")
+        self.assertEqual(err.exception.code, "hex_only")
 
     def test_equality_of_objs_with_obj_of_different_type(self):
         self.assertNotEqual(TypeError(), HexValidator())
