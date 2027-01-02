@@ -20,7 +20,29 @@ FMTR = {
     "verbose": "{url}\n\tController: {module}\n\tURL Name: {url_name}\n\tDecorators: {decorator}\n",  # noqa: E501
     "json": "",
     "pretty-json": "",
+    "tree": "",
 }
+
+
+def _format_tree(urls, unsorted):
+    tree = {}
+    for url in urls:
+        branch = tree
+        for segment in url.split("/"):
+            if segment:
+                branch = branch.setdefault(segment, {})
+
+    lines = ["/"]
+
+    def render(children, prefix):
+        names = children if unsorted else sorted(children)
+        for index, name in enumerate(names):
+            last = index == len(children) - 1
+            lines.append(prefix + ("└── " if last else "├── ") + name)
+            render(children[name], prefix + ("    " if last else "│   "))
+
+    render(tree, "")
+    return "\n".join(lines) + "\n"
 
 
 class Command(BaseCommand):
@@ -103,6 +125,10 @@ class Command(BaseCommand):
             )
 
         view_functions = extract_views_from_urlpatterns(urlconf.urlpatterns)
+        if format_style == "tree":
+            urls = (simplify_regex(regex) for _, regex, _ in view_functions)
+            return _format_tree(urls, options["unsorted"])
+
         for func, regex, url_name in view_functions:
             if hasattr(func, "__globals__"):
                 func_globals = func.__globals__
