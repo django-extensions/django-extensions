@@ -132,8 +132,12 @@ Command Extensions
 
 * *show_template_tags* - Displays template tags and filters available in the current project.
 
-* *show_urls* - Displays the url routes that are defined in your project. Very
-  crude at this point.
+* *show_urls* - Displays the URL routes defined in your project. Use
+  ``python manage.py show_urls --format tree`` to group paths by common
+  prefix under ``/``. The tree shows path segments only, so routes that
+  differ only by a trailing slash share a node. Siblings are sorted
+  alphabetically unless you pass ``--unsorted`` to keep their first
+  appearance in the URL patterns.
 
 * :doc:`sqldiff` - Prints the (approximated) difference between an app's models and
   what is in the database.  This is very nice, but also very experimental at

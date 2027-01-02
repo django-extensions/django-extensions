@@ -31,7 +31,7 @@ class ShowUrlsExceptionsTests(TestCase):
     def test_should_raise_CommandError_when_format_style_does_not_exists(self):
         with self.assertRaisesRegex(
             CommandError,
-            "Format style 'invalid_format' does not exist. Options: aligned, dense, json, pretty-json, table, verbose",
+            "Format style 'invalid_format' does not exist. Options: aligned, dense, json, pretty-json, table, tree, verbose",
         ):
             call_command("show_urls", "--format=invalid_format")
 
@@ -149,6 +149,47 @@ class ShowUrlsTests(TestCase):
             ],
         )
         self.assertEqual(len(m_stdout.getvalue().splitlines()), 20)
+
+    @patch("sys.stdout", new_callable=StringIO)
+    def test_should_group_urls_in_tree_format(self, m_stdout):
+        patterns = [
+            path("", function_based_view),
+            path("users/<int:pk>/edit/", function_based_view),
+            path("users/", function_based_view),
+            path("about", function_based_view),
+            path("users/<int:pk>/delete/", function_based_view),
+        ]
+        with patch(f"{__name__}.urlpatterns", patterns):
+            call_command("show_urls", "--format=tree")
+
+        self.assertEqual(
+            m_stdout.getvalue().splitlines(),
+            [
+                "/",
+                "├── about",
+                "└── users",
+                "    └── <int:pk>",
+                "        ├── delete",
+                "        └── edit",
+            ],
+        )
+
+    @patch("sys.stdout", new_callable=StringIO)
+    def test_should_keep_url_pattern_order_in_unsorted_tree(self, m_stdout):
+        call_command("show_urls", "-f", "tree", "-u")
+
+        self.assertEqual(
+            m_stdout.getvalue().splitlines(),
+            [
+                "/",
+                "├── lambda",
+                "│   └── view",
+                "├── function",
+                "│   └── based",
+                "└── class",
+                "    └── based",
+            ],
+        )
 
     @patch("sys.stdout", new_callable=StringIO)
     def test_should_show_urls_in_table_format(self, m_stdout):
