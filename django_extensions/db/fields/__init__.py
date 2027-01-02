@@ -587,7 +587,9 @@ class UUIDFieldMixin:
     def formfield(self, form_class=None, choices_form_class=None, **kwargs):
         if self.auto:
             return None
-        return super().formfield(form_class, choices_form_class, **kwargs)
+        return super().formfield(
+            form_class=form_class, choices_form_class=choices_form_class, **kwargs
+        )
 
     def deconstruct(self):
         name, path, args, kwargs = super().deconstruct()
